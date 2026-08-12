@@ -1,0 +1,36 @@
+name: ConvFinQA Agent
+
+# Runs on every pull request only when the agent package, its tests, or config change.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/agent.yml"
+
+# One run per PR; new pushes cancel the previous run.
+concurrency:
+  group: agent-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Sync dependencies
+        run: uv sync
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Typecheck
+        run: uv run mypy src
+      - name: Run tests
+        run: uv run pytest
+      - name: CLI smoke test
+        run: uv run main --help

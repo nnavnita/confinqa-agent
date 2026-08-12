@@ -1,0 +1,93 @@
+[project]
+name = "convfinqa-agent"
+version = "0.1.0"
+description = "ConvFinQA agent: conversational financial QA with typed math tools."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "typer>=0.12",
+  "python-dotenv>=1.0",
+  "pydantic>=2.11.4",
+  "pydantic-settings>=2.5.0",
+  "openai>=2.51.0",
+  "mcp>=2.0.0",
+  "opentelemetry-api>=1.44.0",
+  "opentelemetry-sdk>=1.44.0",
+  "opentelemetry-exporter-otlp-proto-http>=1.44.0",
+]
+
+[project.scripts]
+main = "convfinqa.main:app"
+
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# src-layout: `src/` is a container; the package is `convfinqa` (imported as
+# `convfinqa.*`). `sources` strips the src/ prefix so the import name is clean.
+[tool.hatch.build.targets.wheel]
+packages = ["src/convfinqa"]
+sources = ["src"]
+
+# basic-math is a standalone MCP server: its own project, consumed only over MCP.
+[tool.uv.workspace]
+members = ["basic_math"]
+
+
+[tool.ruff]
+fix = true
+unsafe-fixes = false
+
+[tool.ruff.lint]
+select = [
+    "F",    # default Ruff rules
+    "E",    # pycodestyle Errors
+    "W",    # pycodestyle Warnings
+    "I",    # import sorting
+    "UP",   # modern syntax updates
+    "B",    # flake8 common pitfalls & best practices
+    "Q",    # flake8 consistent quotes
+    "N",    # naming conventions
+    "T201", # no bare print (rich/logger only)
+    "D102", # public methods documented
+    "D103", # public functions documented
+    "D201", # no blank line after docstring open
+    "D202", # no blank line after function docstring
+]
+ignore = [
+    "B008", # typer.Option in defaults is the Typer idiom
+    "E501", # long lines: prompts/tables read better unwrapped
+]
+fixable = ["ALL"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test functions are self-documenting; don't require docstrings on each.
+"tests/**" = ["D103"]
+
+[tool.mypy]
+disallow_any_generics = true
+disallow_untyped_defs = true
+disallow_untyped_globals = true
+ignore_missing_imports = true
+show_error_codes = true
+strict = false
+warn_return_any = true
+plugins = ['pydantic.mypy']
+mypy_path = "src"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.11.10",
+    "mypy>=1.15.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--strict-markers"
+markers = [
+    "data: touches the committed dataset file (deselect with -m 'not data')",
+    "integration: spawns the real basic-math MCP server (deselect with -m 'not integration')",
+]

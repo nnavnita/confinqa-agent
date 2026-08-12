@@ -1,0 +1,35 @@
+name: basic_math MCP
+
+# Runs on every pull request only when basic-math (MCP) code or its tests/config change.
+on:
+  pull_request:
+    paths:
+      - "basic_math/**"
+      - ".github/workflows/basic-math.yml"
+
+# One run per PR; new pushes cancel the previous run.
+concurrency:
+  group: basic-math-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Run tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: basic_math
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Sync dependencies
+        run: uv sync
+      - name: Typecheck
+        run: make typecheck
+      - name: Run unit tests
+        run: make test-unit
+      - name: Run integration tests
+        run: make test-integration
